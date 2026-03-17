@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Forge SessionStart hook — reads .forge/STATE.md and injects current project state
+
+set -euo pipefail
+
+STATE_FILE=""
+dir="$PWD"
+while [ "$dir" != "/" ]; do
+  if [ -f "$dir/.forge/STATE.md" ]; then
+    STATE_FILE="$dir/.forge/STATE.md"
+    break
+  fi
+  dir="$(dirname "$dir")"
+done
+
+if [ -z "$STATE_FILE" ]; then
+  exit 0
+fi
+
+STAGE=$(grep "^Stage:" "$STATE_FILE" | head -1 | sed 's/Stage: //')
+NEXT=$(grep "^Next action:" "$STATE_FILE" | head -1 | sed 's/Next action: //')
+PROGRESS=$(grep "^Progress:" "$STATE_FILE" | head -1 | sed 's/Progress: //')
+BRANCH=$(grep "^Branch:" "$STATE_FILE" | head -1 | sed 's/Branch: //')
+BLOCKED=$(grep "^Blocked by:" "$STATE_FILE" | head -1 | sed 's/Blocked by: //')
+
+escape_for_json() {
+  local s="$1"
+  s="${s//\\/\\\\}"
+  s="${s//\"/\\\"}"
+  s="${s//$'\n'/\\n}"
+  s="${s//$'\r'/\\r}"
+  s="${s//$'\t'/\\t}"
+  printf '%s' "$s"
+}
+
+if [ "$STAGE" = "shipped" ]; then
+  context="Forge: last project shipped. Run /forge:plan-requirement to start a new feature."
+  ctx_escaped=$(escape_for_json "$context")
+  printf '{\n  "hookSpecificOutput": {\n    "hookEventName": "SessionStart",\n    "additionalContext": "%s"\n  }\n}\n' "$ctx_escaped"
+  exit 0
+fi
+
+context="Forge project active
+Stage: ${STAGE} | Progress: ${PROGRESS} | Branch: ${BRANCH:-none}"
+
+if [ -n "${BLOCKED:-}" ] && [ "$BLOCKED" != "(none)" ]; then
+  context="${context}
+Blocked: ${BLOCKED}"
+fi
+
+context="${context}
+Next: ${NEXT}"
+
+ctx_escaped=$(escape_for_json "$context")
+printf '{\n  "hookSpecificOutput": {\n    "hookEventName": "SessionStart",\n    "additionalContext": "%s"\n  }\n}\n' "$ctx_escaped"
+exit 0
