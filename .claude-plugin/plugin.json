@@ -3,11 +3,11 @@
   "description": "AI-assisted development with the discipline of a senior engineer — spec first, test-driven, atomic commits, verified before done.",
   "version": "1.0.0",
   "author": {
-    "name": "Your Name",
-    "email": "you@example.com"
+    "name": "muhammad-saadd",
+    "email": ""
   },
-  "homepage": "https://github.com/your-org/forge",
-  "repository": "https://github.com/your-org/forge",
+  "homepage": "https://github.com/muhammad-saadd/forge",
+  "repository": "https://github.com/muhammad-saadd/forge",
   "license": "MIT",
   "keywords": ["engineering", "tdd", "workflow", "spec-driven", "shipping"]
 }
